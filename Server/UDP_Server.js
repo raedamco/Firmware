@@ -13,7 +13,7 @@ const admin = require('firebase-admin');
 let serviceAccount = require('./serverKey.json');
 var slack = require('slack-notify')('REDACTED');
 
-const production = false;
+const debug = true;
 var PORT = 15000
 
 admin.initializeApp({
@@ -269,7 +269,7 @@ server.bind(PORT);
 
 //Only log when debugging not production
 function log(message) {
-  if !(debug) {
+  if (debug) {
     console.log(message);
   }
 }
