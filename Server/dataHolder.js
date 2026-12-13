@@ -5,14 +5,13 @@
  * along with their sub-documents and sub-collections in a tree-like structure.
  *
  * @author Raedam Team
- * @version 2.0.0
  * @since 2020
  */
 
 /**
  * DataHolder class for storing Firestore document/collection data
  */
-class DataHolder {
+export default class DataHolder {
   /**
    * Create a new DataHolder instance
    * @param {string} id - Unique identifier for the document/collection
@@ -183,5 +182,3 @@ class DataHolder {
     };
   }
 }
-
-module.exports = DataHolder;

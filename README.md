@@ -1,267 +1,46 @@
-# Parking Sensor Firmware & Server System
+# Raedam · Parking sensors
 
-A comprehensive IoT parking management system that uses ultrasonic sensors to detect parking spot occupancy and provides real-time analytics through a modern server infrastructure.
+[Watch the 14-second demo](docs/sensor.mp4) · [Explore Raedam](https://raedam-front-facing-website.web.app/) · [Open the enforcement console](https://theory-parking.web.app/) · [View facility operations](https://raedam-internal.web.app/)
 
-## 🏗️ System Architecture
+An ultrasonic sensor above a parking space measures how long it takes sound to bounce back. When a car parks, its roof is closer than the floor. Raedam used that shorter echo to tell a parking operator that the space was occupied.
 
-```
-┌─────────────────┐    ┌─────────────────┐    ┌─────────────────┐
-│   ESP32 Sensors │    │   UDP Server    │    │  Firebase DB    │
-│                 │───▶│                 │───▶│                 │
-│ • Ultrasonic    │    │ • Data Processing│   │ • Real-time     │
-│ • WiFi/BLE      │    │ • Analytics     │   │ • Analytics     │
-│ • Mesh Network  │    │ • Notifications │   │ • Cloud Functions│
-└─────────────────┘    └─────────────────┘    └─────────────────┘
-```
+[![A car parks in stall 260. Its roof is 68.6 cm from the overhead sensor, inside the 100 cm occupancy threshold.](docs/sensor.png)](docs/sensor.mp4)
 
-## 📁 Project Structure
+The animation follows four simulated readings processed by the receiver in this repository. The online consoles use separate sample data. A sensor reading alone cannot identify a driver or establish whether a permit is valid.
 
-```
-Firmware/
-├── Archive Firmware (ESP32)/          # Legacy Arduino firmware
-│   ├── Arduino-ESP-Node/             # Mesh network node firmware
-│   ├── Arduino-ESP-WiFi/             # WiFi-enabled sensor firmware
-│   └── Arduino-ESP-WiFi-InternalTesting/ # Testing version
-├── Functions/                         # Firebase Cloud Functions
-│   ├── functions/                     # Function source code
-│   │   ├── index.js                  # Main functions
-│   │   ├── package.json              # Dependencies
-│   │   └── .eslintrc.js             # Linting rules
-│   ├── firebase.json                 # Firebase configuration
-│   └── firestore.rules               # Database security rules
-├── Server/                           # Node.js UDP server
-│   ├── UDP_Server.js                 # Main UDP server
-│   ├── DataTransfer.js               # Database migration utilities
-│   ├── Averaging.js                  # Occupancy analytics
-│   ├── dataHolder.js                 # Data structure classes
-│   ├── package.json                  # Server dependencies
-│   └── serverKey.json                # Firebase credentials
-└── README.md                         # This file
+## Replay the visit
+
+With Node.js 24.2 or later, run this from the repository root. The replay sends real UDP packets over loopback and exits. It needs no board, package installation, account or credentials.
+
+```sh
+node Server/demo.js
 ```
 
-## 🚀 Features
+| Stall 260 | Echo time | Distance | Receiver action |
+| --- | ---: | ---: | --- |
+| Empty | 12,000 µs | 205.8 cm | Start an open interval |
+| Car arrives | 4,000 µs | 68.6 cm | Start an occupied interval |
+| Car stays | 4,100 µs | 70.3 cm | Extend the occupied interval |
+| Car leaves | 12,000 µs | 205.8 cm | Start a new open interval |
 
-### Core Functionality
-- **Real-time Parking Detection**: Ultrasonic sensors detect vehicle presence
-- **Mesh Network Support**: ESP32 nodes communicate in mesh topology
-- **WiFi Connectivity**: Direct WiFi connection for standalone sensors
-- **BLE Integration**: Bluetooth Low Energy for mobile app connectivity
+Use `node Server/demo.js --json` for newline-delimited observations.
 
-### Server Capabilities
-- **UDP Data Processing**: High-performance UDP server for sensor data
-- **Real-time Analytics**: Occupancy rate calculations and trend analysis
-- **Firebase Integration**: Cloud database with real-time updates
-- **Slack Notifications**: Automated alerts for system issues
-- **Data Migration**: Tools for database restructuring and migration
+## Follow a reading
 
-### Analytics & Reporting
-- **Hourly Occupancy Rates**: Automated calculation of parking utilization
-- **Trend Analysis**: Historical data analysis and pattern recognition
-- **Multi-floor Support**: Separate analytics for different parking levels
-- **Performance Metrics**: Success rates and data quality indicators
+1. **Measure.** The [ESP32 firmware](firmware/src/main.cpp) takes a fresh sample and skips timeouts. Three build profiles support direct UDP, a mesh node and a Bluetooth relay.
+2. **Decode.** The [receiver](Server/occupancy.js) accepts both historical packet formats. It calculates distance, validates the measurement and applies a 100 cm threshold.
+3. **Record.** The [Firestore adapter](Server/store.js) maps sensors to stalls. A transaction updates the current state and the matching interval together.
+4. **Review.** The [event handlers](Functions/functions/index.js) log new observations and battery changes. [Floor reports](Server/Averaging.js) separate unobserved stalls from empty ones.
 
-## 🛠️ Technology Stack
+## Build and verify
 
-### Hardware
-- **ESP32 Microcontrollers**: WiFi + Bluetooth + Dual-core processing
-- **Ultrasonic Sensors**: HC-SR04 or similar distance measurement
-- **Power Management**: Battery monitoring and low-power modes
+| Check | Command from the repository root |
+| --- | --- |
+| Receiver and UDP tests | `npm --prefix Server test` |
+| Firebase handlers | `npm --prefix Functions/functions ci && npm --prefix Functions/functions test` |
+| ESP32 builds | `pio run` with PlatformIO Core 6.2.0 |
+| Full local replay | [Firestore and Functions emulator guide](docs/bench.md#replay-with-firestore) |
 
-### Software
-- **Arduino Framework**: ESP32 development environment
-- **Node.js**: Server-side JavaScript runtime
-- **Firebase**: Cloud database and functions
-- **Firestore**: NoSQL document database
-- **UDP Protocol**: Lightweight data transmission
+[Bench setup and packet reference](docs/bench.md) · [Continuous integration](.github/workflows/verify.yml) · [Driver app](https://github.com/raedamco/Apps)
 
-### Development Tools
-- **ESLint**: Code quality and consistency
-- **Prettier**: Code formatting
-- **Jest**: Testing framework
-- **Nodemon**: Development server with auto-reload
-
-## 📋 Prerequisites
-
-- **Node.js**: Version 18 or higher
-- **Arduino IDE**: For ESP32 firmware development
-- **Firebase CLI**: For cloud function deployment
-- **ESP32 Board Package**: Arduino ESP32 development board support
-
-## 🔧 Installation & Setup
-
-### 1. Server Setup
-
-```bash
-cd Server
-npm install
-```
-
-### 2. Firebase Functions Setup
-
-```bash
-cd Functions/functions
-npm install
-```
-
-### 3. Firebase Configuration
-
-```bash
-# Install Firebase CLI globally
-npm install -g firebase-tools
-
-# Login to Firebase
-firebase login
-
-# Initialize project (if not already done)
-firebase init functions
-```
-
-### 4. Environment Configuration
-
-Create a `.env` file in the Server directory:
-
-```env
-FIREBASE_PROJECT_ID=your-project-id
-SLACK_WEBHOOK_URL=your-slack-webhook
-UDP_PORT=15000
-DEBUG_MODE=true
-```
-
-## 🚀 Usage
-
-### Starting the UDP Server
-
-```bash
-cd Server
-npm start          # Production mode
-npm run dev        # Development mode with auto-reload
-```
-
-### Running Analytics
-
-```bash
-cd Server
-npm run analyze    # Run occupancy analysis
-npm run transfer   # Run data migration
-```
-
-### Deploying Cloud Functions
-
-```bash
-cd Functions
-firebase deploy --only functions
-```
-
-### Testing
-
-```bash
-# Server tests
-cd Server
-npm test
-
-# Function tests
-cd Functions/functions
-npm test
-```
-
-## 📊 Data Flow
-
-1. **Sensor Detection**: Ultrasonic sensors measure distance to detect vehicles
-2. **Data Transmission**: ESP32 sends UDP packets to server
-3. **Server Processing**: UDP server processes and validates sensor data
-4. **Database Update**: Firestore database is updated with occupancy status
-5. **Analytics**: Automated analysis calculates occupancy rates and trends
-6. **Notifications**: Slack alerts for system issues and low battery warnings
-
-## 🔒 Security
-
-- **Firebase Security Rules**: Database access control
-- **Service Account Keys**: Secure credential management
-- **Input Validation**: Server-side data validation
-- **Error Handling**: Comprehensive error logging and monitoring
-
-## 📈 Performance
-
-- **UDP Protocol**: Low-latency data transmission
-- **Batch Operations**: Efficient database writes
-- **Connection Pooling**: Optimized database connections
-- **Memory Management**: Efficient data structures and cleanup
-
-## 🧪 Testing
-
-### Unit Tests
-- Server functions with Jest
-- Data processing utilities
-- Analytics calculations
-
-### Integration Tests
-- UDP packet processing
-- Database operations
-- Firebase function triggers
-
-### Load Testing
-- High-volume sensor data
-- Concurrent database operations
-- Memory usage under stress
-
-## 🐛 Troubleshooting
-
-### Common Issues
-
-1. **UDP Server Not Starting**
-   - Check port availability
-   - Verify Firebase credentials
-   - Check Node.js version
-
-2. **Sensor Data Not Processing**
-   - Verify packet format
-   - Check database connectivity
-   - Review error logs
-
-3. **Analytics Not Running**
-   - Check cron schedule
-   - Verify database permissions
-   - Review function logs
-
-### Debug Mode
-
-Enable debug logging by setting `DEBUG_MODE=true` in environment variables.
-
-### Log Files
-
-Server logs are output to console with timestamps and log levels.
-
-## 🤝 Contributing
-
-1. Fork the repository
-2. Create a feature branch
-3. Make your changes
-4. Add tests for new functionality
-5. Ensure all tests pass
-6. Submit a pull request
-
-## 📝 License
-
-This project is licensed under the MIT License - see the LICENSE file for details.
-
-## 👥 Team
-
-- **Raedam Team**: Original development and architecture
-- **Omar Waked**: ESP32 firmware and system integration
-- **Austin McKee**: Server-side analytics and data processing
-
-## 📞 Support
-
-For technical support or questions:
-- Create an issue in the repository
-- Contact the development team
-- Check the troubleshooting section
-
-## 🔄 Version History
-
-- **v2.0.0** (Current): Modernized codebase, improved documentation, updated dependencies
-- **v1.0.0**: Initial release with basic functionality
-
----
-
-**Note**: This system is designed for production use in parking management applications. Ensure proper testing and validation before deployment in critical environments.
+This is a working reconstruction of Raedam’s parking prototype. The default firmware runs in serial-only mode, and the receiver uses memory. The radio profiles need a physical bench test before field use.

@@ -1,0 +1,59 @@
+name: Sensor checks
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  receiver:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            Server/package-lock.json
+            Functions/functions/package-lock.json
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 25
+      - name: Check the packet decoder and local UDP demo
+        run: |
+          npm --prefix Server ci --ignore-scripts
+          npm --prefix Server test
+          node Server/demo.js
+      - name: Test Firestore event handlers
+        run: |
+          npm --prefix Functions/functions ci --ignore-scripts
+          npm --prefix Functions/functions test
+      - name: Check the full sensor path against emulators
+        working-directory: Functions
+        run: >
+          npx --yes firebase-tools@15.39.0 emulators:exec
+          --only firestore,functions --project demo-raedam-sensors
+          "npm --prefix ../Server run test:integration"
+
+  esp32:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+      - name: Check the packet encoder
+        run: |
+          c++ -std=c++17 -Wall -Wextra -Werror firmware/test/protocol.cpp -o "$RUNNER_TEMP/protocol"
+          "$RUNNER_TEMP/protocol"
+      - name: Build Wi-Fi, mesh and BLE gateway profiles
+        run: |
+          python -m pip install platformio==6.2.0
+          pio run
+          python firmware/test/radios.py
