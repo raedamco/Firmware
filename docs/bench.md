@@ -1,6 +1,6 @@
 # Sensor bench guide
 
-[Back to the demo](../README.md)
+[Back to the demo](../README.md) · [Packet walkthrough and troubleshooting](engineering.md)
 
 ## Start locally
 
