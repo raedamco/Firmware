@@ -61,3 +61,17 @@ test('actual trigger handlers process updates without logging unrelated fields',
   await functions.occupancyChangeNotify.run(event(undefined, { Occupied: false, unrelated: true }));
   assert.deepEqual(info.mock.calls[1].arguments[1], { structure: 'demo', occupied: false });
 });
+
+test('unknown intervals log one sensor warning, never an open observation', async (t) => {
+  const logger = require('firebase-functions/logger');
+  const warn = t.mock.method(logger, 'warn', () => {});
+  const info = t.mock.method(logger, 'info', () => {});
+  for (const previous of [undefined, { Occupied: null }]) {
+    await functions.occupancyChangeNotify.run({
+      params: { spotId: '260' },
+      data: { before: { data: () => previous }, after: { data: () => ({ Occupied: null }) } },
+    });
+  }
+  assert.equal(warn.mock.callCount(), 1);
+  assert.equal(info.mock.callCount(), 0);
+});

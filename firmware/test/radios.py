@@ -15,6 +15,7 @@ root = Path(__file__).resolve().parents[2]
 with tempfile.TemporaryDirectory(prefix="raedam-") as folder:
     work = Path(folder)
     shutil.copy(root / "platformio.ini", work)
+    shutil.copytree(root / "src", work / "src")
     src = work / "firmware" / "src"
     shutil.copytree(
         root / "firmware" / "src", src,

@@ -40,6 +40,30 @@ jobs:
           --only firestore,functions --project demo-raedam-sensors
           "npm --prefix ../Server run test:integration"
 
+  arduino:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        family: [avr, megaavr, sam, samd, renesas_uno, mbed_nano, mbed_rp2040, esp32]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: arduino/setup-arduino-cli@v2
+        with:
+          version: '1.6.0'
+      - name: Compile all portable sensor sketches
+        run: python3 firmware/test/build_examples.py --family ${{ matrix.family }} --install
+      - uses: actions/setup-node@v7
+        if: matrix.family == 'avr'
+        with:
+          node-version: 24
+      - name: Exercise Uno firmware with simulated GPIO, ADC and UART
+        if: matrix.family == 'avr'
+        run: |
+          npm --prefix firmware/test/simulator ci --ignore-scripts
+          npm --prefix firmware/test/simulator test
+
   esp32:
     runs-on: ubuntu-24.04
     timeout-minutes: 25
@@ -48,8 +72,10 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: '3.13'
-      - name: Check the packet encoder
+      - name: Check the portable classifier and packet encoder
         run: |
+          c++ -std=c++11 -Wall -Wextra -Werror -pedantic -fsanitize=address,undefined firmware/test/portable.cpp -o "$RUNNER_TEMP/portable"
+          "$RUNNER_TEMP/portable"
           c++ -std=c++17 -Wall -Wextra -Werror firmware/test/protocol.cpp -o "$RUNNER_TEMP/protocol"
           "$RUNNER_TEMP/protocol"
       - name: Build Wi-Fi, mesh and BLE gateway profiles

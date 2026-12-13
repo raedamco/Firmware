@@ -18,7 +18,13 @@ exports.batteryLevelNotify = onDocumentUpdated(structure, (event) => {
 exports.occupancyChangeNotify = onDocumentWritten(
   structure + '/{floor}/{spotId}/Data/{dataId}',
   (event) => {
-    const result = occupancyChange(event.data?.before.data(), event.data?.after.data());
+    const before = event.data?.before?.data();
+    const after = event.data?.after?.data();
+    if (after?.Occupied === null && before?.Occupied !== null) {
+      logger.warn('Stall state unknown', event.params);
+      return;
+    }
+    const result = occupancyChange(before, after);
     if (result !== null) logger.info('Stall observation', { ...event.params, occupied: result });
   },
 );

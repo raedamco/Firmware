@@ -1,0 +1,9 @@
+{
+  "name": "@raedam/avr-replay",
+  "version": "1.0.0",
+  "description": "Run the compiled Arduino Uno sketch with the ATmega328P simulator",
+  "private": true,
+  "type": "module",
+  "scripts": { "test": "node replay.js" },
+  "devDependencies": { "avr8js": "0.21.1" }
+}

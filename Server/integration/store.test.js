@@ -67,7 +67,7 @@ test('unauthenticated Firestore clients cannot read or write the fixture', async
   assert.equal(write.status, 403);
 });
 
-test('the filmed UDP sequence persists three intervals and a battery update', async (t) => {
+test('the local UDP replay persists three intervals and a battery update', async (t) => {
   const db = await emulatorDatabase();
   t.after(() => db.terminate());
   const { stdout } = await promisify(execFile)(
@@ -91,4 +91,25 @@ test('the filmed UDP sequence persists three intervals and a battery update', as
   const spot = garage.collection('L1').doc('260');
   assert.equal((await spot.get()).get('Occupancy.Occupied'), false);
   assert.equal((await spot.collection('Data').get()).size, 3);
+});
+
+test('portable sensor failure and recovery preserve unknown in Firestore', async (t) => {
+  const db = await emulatorDatabase();
+  t.after(() => db.terminate());
+  const save = firestoreSink(db);
+  const spot = db.doc('Companies/Lab/Data/Garage/L2/B');
+  await db.doc('Sensors/262').set({ Company: 'Lab', Location: 'Garage', Floor: 'L2', SpotID: 'B' });
+  await spot.set({ Label: 'B' });
+  const lost = decodePacket(Buffer.from('R1,262,LIGHT,UNKNOWN'));
+  const open = decodePacket(Buffer.from('R1,262,LIGHT,OPEN'));
+  assert.equal(await save(lost, new Date(1)), 'started');
+  assert.equal((await spot.get()).get('Occupancy.Occupied'), null);
+  assert.equal(await save(lost, new Date(2)), 'extended');
+  assert.equal(await save(open, new Date(3)), 'started');
+  assert.equal((await spot.get()).get('Occupancy.Occupied'), false);
+  const logs = await spot.collection('Data').orderBy('Time.End').get();
+  assert.equal(logs.size, 2);
+  assert.equal(logs.docs[0].get('Source'), 'LIGHT');
+  assert.equal(logs.docs[0].get('Distance'), null);
+  assert.equal(logs.docs[0].get('Occupied'), null);
 });

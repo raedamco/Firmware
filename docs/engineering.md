@@ -1,8 +1,8 @@
 # How stall 260 changes state
 
-[Watch the demo](https://raedam-front-facing-website.web.app/#sensor) · [Bench guide](bench.md) · [Repository overview](../README.md)
+[Watch the demo](https://raedam-front-facing-website.web.app/#sensor) · [Bench guide](bench.md) · [Portable sensors](arduino.md) · [Repository overview](../README.md)
 
-Four readings in the animation produce three database records. The interesting part is the third reading. The roof has moved slightly, but a second car has not arrived.
+Four synthetic readings in the [local replay](../Server/demo.js) produce three interval records in the emulator. The third echo changes slightly. The same car is still parked, so the receiver extends the interval.
 
 ## From echo to packet
 
@@ -38,9 +38,20 @@ JS
 { sensorId: 260, echoUs: 4000, distanceCm: 68.6, occupied: true }
 ```
 
-At 0.0343 cm per microsecond, the pulse travels 137.2 cm in 4,000 µs. Half that distance is 68.6 cm. The firmware and receiver compare the unrounded distance with the same 100 cm threshold.
+At 0.0343 cm per microsecond, the pulse travels 137.2 cm in 4,000 µs. Half that distance is 68.6 cm. The original ESP32 packet path and the receiver compare the unrounded distance with the same 100 cm threshold. The [portable Arduino sketches](arduino.md) apply confirmation and hysteresis on the board before reporting a state.
 
 The earlier three-byte bridge used one byte for the ID and two for the echo. Applying that layout to the frame above would read the ID as 4 and the echo as 1 µs. The receiver now chooses the layout by length. The C++ and JavaScript tests share the same eight-byte example to catch regressions.
+
+## Two ways to report occupancy
+
+| Input | Where the decision happens | Failure behaviour |
+| --- | --- | --- |
+| Raw 3-byte or 8-byte echo | The receiver compares each valid distance with 100 cm. The command-line replay follows this path. | Invalid frames are dropped. The last observation remains timestamped and may become stale. |
+| Portable R1 line | The sketch confirms transitions before reporting the state. The [serial bridge](../Server/serial.js) validates each line and forwards it over loopback. | A sustained sensor error produces UNKNOWN. The bridge also issues UNKNOWN after five seconds of silence or on normal disconnect. |
+
+The text protocol is `R1,<id>,<source>,<state>`. Sensor IDs are unsigned decimal integers from 0 through 4,294,967,295. Sources are `ECHO`, `LIGHT`, `ANALOG`, `DIGITAL`, `DUAL` and `TOF`. States are `OPEN`, `OCCUPIED` and `UNKNOWN`. Serial lines end in LF or CRLF. Each forwarded datagram contains exactly one line without the terminator.
+
+The bridge suppresses duplicate reports between 30-second heartbeats. It accepts one sensor ID and source per input stream. The UDP receiver can accept several streams, and its memory-only mode keeps up to 4,096 recently updated sensor IDs. Both transports are for a local bench network. Neither authenticates the sender.
 
 ## What gets written
 
@@ -57,11 +68,15 @@ In emulator mode, [the adapter](../Server/store.js) looks up the sensor and stal
 
 The terminal rounds distances to one decimal place. The historical Firestore `Distance` field stores inches for compatibility. The [fixture layout](bench.md#data-layout) lists the fields and paths.
 
+A change of sensor source also starts a separate interval. Unknown intervals have a null `Occupied` value and trigger a warning. The current stall is marked unknown. These observations cannot establish that a space is empty. All portable state reports leave `Distance` null because their source can be a contact or a light sensor.
+
 The [hourly report](../Server/Averaging.js) considers intervals whose last observation falls within the past hour. For each stall it divides occupied intervals by all observed intervals, then averages those shares across reporting stalls. A stall without data is excluded. With only this replay in the database the answer is **one out of three, or 33.33%**. To measure time parked, a report would need durations and a policy for observation gaps.
 
 Battery levels take a different path. A change to a structure’s `Main Units` map triggers [batteryLevelNotify](../Functions/functions/index.js). The emulator demo writes 42% and then 18%. The UDP frame contains no battery data.
 
 ## Firmware builds
+
+For portable Arduino targets and simulated Uno tests, see [the board matrix](boards.md). The sizes below refer to the three original ESP32 radio profiles.
 
 [PlatformIO](../platformio.ini) targets the generic `esp32dev` board with Espressif32 9.0.0 and Arduino 4.0.0. These are local release-build sizes in bytes. The application partition holds 3,145,728 bytes, and PlatformIO reports a RAM budget of 327,680 bytes.
 
@@ -84,7 +99,7 @@ npm --prefix Functions/functions test
 node Server/demo.js --json
 ```
 
-The [bench guide](bench.md) includes the [end-to-end tests](bench.md#replay-with-firestore) and the [C++ and board builds](bench.md#build-the-esp32-profiles). The [GitHub Actions workflow](../.github/workflows/verify.yml) runs these checks on pushes and pull requests. It does not flash hardware or deploy any Firebase services.
+The [portable verification guide](boards.md#repeat-the-checks) covers the Arduino CLI build matrix, the AVR simulator and the desktop classifier tests. The [bench guide](bench.md) includes the [end-to-end tests](bench.md#replay-with-firestore) and the [C++ and board builds](bench.md#build-the-esp32-profiles). The [GitHub Actions workflow](../.github/workflows/verify.yml) runs these checks on pushes and pull requests. It does not flash hardware or deploy any Firebase services.
 
 ## Troubleshooting
 

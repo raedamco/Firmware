@@ -3,11 +3,12 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include "../../src/RaedamParking.h"
 
 namespace raedam {
 using Packet = std::array<uint8_t, 8>;
 
-inline float distanceCm(uint32_t echoUs) { return echoUs * 0.0343f / 2.0f; }
+inline float distanceCm(uint32_t echoUs) { return echoToCm(echoUs); }
 
 // The wire format is explicitly little-endian, independent of CPU alignment.
 inline Packet encode(uint32_t sensorId, uint32_t echoUs) {

@@ -49,6 +49,7 @@ export function firestoreSink(db) {
       // Preserve unrelated fields, including any permit information.
       tx.update(spot, {
         'Occupancy.Occupied': reading.occupied,
+        'Occupancy.Source': next.data.Source,
         'Occupancy.UpdatedAt': now,
         'Occupancy.LastInterval': target.id,
       });
