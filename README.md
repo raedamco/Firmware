@@ -6,11 +6,14 @@
 
 [**Experiment in the sensor lab**](https://raedam-front-facing-website.web.app/lab/) · [Build with Arduino](docs/arduino.md) · [View the board matrix](docs/boards.md) · [Read the math](docs/sensor-model.md)
 
-[![A garage arrival, a Phantom VIII and the lab comparing ultrasound, light and paired sensors](docs/sensor.gif)](https://raedam-front-facing-website.web.app/media/sensor.mp4)
+[![The sensor lab compares ultrasonic, light and paired readings, then changes the scan interval from 100 to 750 milliseconds.](docs/sensor.gif)](https://raedam-front-facing-website.web.app/media/sensor.mp4)
 
-**[Watch the 32-second sensor walkthrough](docs/sensor.mp4)** · [Open the calculator screenshot](docs/lab.png) · [Photo by Damian B Oh, CC BY-SA 4.0](docs/credits.txt)
+**[Watch the 24-second walkthrough](docs/sensor.mp4)** · [Ultrasonic settings](docs/lab.png) · [Paired readings](docs/sensor.png)
 
-The narrator follows one car into a garage, then compares the return time of an echo from the floor with one from a roof. A photograph of a Rolls-Royce Phantom VIII illustrates the height difference. The [calculator](https://raedam-front-facing-website.web.app/lab/) uses simulated inputs. The car was not instrumented.
+This silent recording shows the [running calculator](https://raedam-front-facing-website.web.app/lab/) with simulated inputs. Each setting uses three matching scans and a 1.5-second deadline.
+
+- **0–12 seconds** · Compare ultrasound, light and both together at 250 ms. Requiring agreement lowers the modeled chance of a false occupied signal in an empty hour from 1.35% to 0.266%. More arrivals miss the deadline.
+- **12–24 seconds** · Switch back to ultrasound. Try 100, 500 and 750 ms. At 750 ms the gap between the first and third scans uses the entire deadline. Any wait for the first reading makes confirmation late.
 
 ## Build a sensor
 
