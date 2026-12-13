@@ -1,0 +1,18 @@
+Raedam  /  Media credits
+
+The car in the opening shot and beside the iPhone is a Rolls-Royce Phantom VIII photographed in Seoul by Damian B Oh. The photographs illustrate the vehicle. The photographer and manufacturer have no affiliation with this project.
+
+Damian B Oh, Rolls-Royce Phantom VIII Black (24)
+https://commons.wikimedia.org/wiki/File:Rolls-Royce_Phantom_VIII_Black_(24).jpg
+
+Damian B Oh, Rolls-Royce Phantom VIII Black (20)
+https://commons.wikimedia.org/wiki/File:Rolls-Royce_Phantom_VIII_Black_(20).jpg
+
+The photographs and their adaptations are licensed under Creative Commons Attribution-ShareAlike 4.0 International.
+https://creativecommons.org/licenses/by-sa/4.0/
+
+The photo panels were cropped, scaled, shaded and typeset. The driver segment pairs the rear view with a recording of the iPhone simulator. The independent software, interface designs and wordmark remain separate from the photo license.
+
+The web clips record the running sensor calculator and both dashboards. The browser recorder mirrors mouse movement with a visible pointer. The iPhone clip records the running SwiftUI app. Sessions and sensor inputs are synthetic. No live garage or payment is shown.
+
+The website's overhead parking deck is generated artwork. The Portland photograph by Matt Jones comes from the original Raedam site. Geist and Geist Mono use the SIL Open Font License.

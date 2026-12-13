@@ -1,21 +1,47 @@
 # Raedam · Parking sensors
 
-**When a car pulls into stall 260, the echo comes back eight milliseconds sooner.** An ultrasonic sensor above the space hears the roof instead of the floor. An ESP32 sends the timing to a receiver, which marks the stall occupied and keeps track of the visit until the car leaves.
+**How long does it take to tell that a car has parked?** An echo from a floor 205.8 cm away takes 12 milliseconds. A roof 68.6 cm away returns it in four. The harder question is how many readings to trust before telling a driver the space is taken.
 
 [![Sensor checks](https://github.com/raedamco/Firmware/actions/workflows/verify.yml/badge.svg)](https://github.com/raedamco/Firmware/actions/workflows/verify.yml)
 
-[![An overhead sensor follows a car into and out of stall 260. The display changes from open to occupied and back to open.](docs/sensor.gif)](docs/sensor.mp4)
+[**Experiment in the sensor lab**](https://raedam-front-facing-website.web.app/lab/) · [Build with Arduino](docs/arduino.md) · [View the board matrix](docs/boards.md) · [Read the math](docs/sensor-model.md)
 
-**[Watch the 14-second demo](https://raedam-front-facing-website.web.app/#sensor)** · [Download the MP4](docs/sensor.mp4) · [View a still](docs/sensor.png)
+[![A Phantom VIII at night, then a screen recording comparing ultrasound, light and paired sensors](docs/sensor.gif)](https://raedam-front-facing-website.web.app/media/sensor.mp4)
 
-The car is animated. The distances and the changes on the right come from [four simulated echoes](Server/demo.js) sent over UDP to the same receiver you can run below. The film compresses the time between readings.
+**[Watch the 14-second walkthrough](docs/sensor.mp4)** · [Open the calculator screenshot](docs/lab.png) · [Photo by Damian B Oh, CC BY-SA 4.0](docs/credits.txt)
 
-| | | | |
-| :-: | :-: | :-: | :-: |
-| ![Echo bouncing off the floor](docs/empty.png) | ![Car entering the stall](docs/arrival.png) | ![Echo bouncing off the roof](docs/parked.png) | ![Car pulling away](docs/departure.png) |
-| **Empty.** The floor is 205.8 cm away. | **Arrival.** The roof shortens the echo from 12 to 4 ms. | **Parked.** A second reading extends the same visit. | **Departure.** The next floor echo opens the stall again. |
+The film uses a photograph of an actual Phantom VIII and a recording of the running calculator. The measurements below use synthetic echoes. The car was not instrumented.
 
-## What it does
+## Build a sensor
+
+[Seven sketches](examples) share a portable, allocation-free [C++ classifier](src/RaedamParking.h). Start with [Replay](examples/Replay/Replay.ino) to check serial output. Then choose an input and calibrate it against a clear space and a target.
+
+| Input | Start here | Decision |
+| --- | --- | --- |
+| Ultrasonic | [Trigger and echo](examples/Ultrasonic/Ultrasonic.ino) | At or below 100 cm votes occupied. At or above 110 cm votes open. The gap prevents chatter. |
+| Light | [Calibrate](examples/CalibrateLight/CalibrateLight.ino) → [Photoresistor](examples/LightSensor/LightSensor.ino) | Compare the ADC reading to two measured references. Either polarity works. |
+| Digital | [Presence switch](examples/DigitalPresence/DigitalPresence.ino) | Configure the active level for a compatible binary presence output. |
+| Paired | [Ultrasound and light](examples/DualSensor/DualSensor.ino) | Accept agreement. Conflicts count as invalid observations. |
+| Optical time of flight | [VL53L0X](examples/TimeOfFlight/TimeOfFlight.ino) | Short-range bench profile with a separate I²C driver and its own limits. |
+
+The portable sketches sample every 250 ms and require three consecutive matching votes. Three invalid readings or a stale stream produce **UNKNOWN**. The [serial bridge](Server/serial.js) forwards changes to the local UDP receiver. The [installation guide](docs/arduino.md) covers pins, signal voltages, calibration and adapting another sensor.
+
+## Tolerance and timing
+
+For a scan interval Δ and **k** matching votes, an ideal sensor confirms between **(k − 1)Δ** and **kΔ** after arrival. The spread comes from where the arrival falls between scans. Three votes at 250 ms give a 500–750 ms window. At 750 ms the third sample almost always arrives too late for a 1.5-second stop.
+
+| Scan interval | Ideal delay | Miss by 1.5 s | At least one false occupied signal in an empty hour |
+| ---: | ---: | ---: | ---: |
+| 100 ms | 200–300 ms | 0.00000170% | 65.16% |
+| 250 ms | 500–750 ms | 0.0144% | 1.345% |
+| 500 ms | 1,000–1,500 ms | 0.7469% | 0.00211% |
+| 750 ms | 1,500–2,250 ms | 100% | 0.0000815% |
+
+These are **modeled ultrasonic estimates**. The default assumptions include 6 cm distance noise and 80 ms interference persistence. One obstruction can affect several successive scans. The hourly column counts even one false confirmation during an hour, regardless of its duration. [Change the assumptions](https://raedam-front-facing-website.web.app/lab/) or [derive each rate, including the bias and rounding margins](docs/sensor-model.md).
+
+[![Risk of missing a short stop and reporting a false occupancy for different scan intervals](docs/lab.png)](https://raedam-front-facing-website.web.app/lab/)
+
+## The original ESP32 path
 
 - **Measures one space at a time.** The [ESP32](firmware/src/main.cpp) times each return pulse. The receiver marks a space occupied when a valid echo places a surface within 100 cm. A missing echo leaves the previous state alone.
 - **Sends a reading in eight bytes.** The sensor ID and echo duration travel directly over Wi-Fi or through a mesh to a Bluetooth relay. The [decoder](Server/occupancy.js) also understands the original three-byte bridge format.
@@ -24,7 +50,7 @@ The car is animated. The distances and the changes on the right come from [four 
 
 ## Try it without hardware
 
-Use an up-to-date Node.js 24 installation. The replay runs entirely on your computer, with no package installation or Firebase account.
+Use an up-to-date Node.js 24 installation. This separate single-echo replay uses the original ESP32 packet format. It runs entirely on your computer, with no package installation or Firebase account.
 
 ```sh
 git clone https://github.com/raedamco/Firmware.git
@@ -49,9 +75,11 @@ This is a reconstruction of Raedam’s parking prototype. These checks ran local
 
 | Verified | Result |
 | --- | --- |
-| [Receiver and reporting](Server/test) | 11 tests passed, including real loopback packets, malformed echoes, ordering and reporting gaps. |
-| [Firebase events](Functions/functions/test) | 4 tests passed for battery changes, occupancy status and the two trigger handlers. |
-| [End-to-end replay](Server/integration/store.test.js) | 3 tests passed against local emulators. Four readings produced three intervals, and the simulated battery drop triggered a warning. |
+| [Receiver and reporting](Server/test) | 16 tests passed, including real loopback packets, malformed echoes, ordering and reporting gaps. |
+| [Firebase events](Functions/functions/test) | 5 tests passed for battery changes, occupancy status and the two trigger handlers. |
+| [End-to-end replay](Server/integration/store.test.js) | 4 tests passed against local emulators. Four readings produced three intervals, and the simulated battery drop triggered a warning. |
+| [Portable Arduino](docs/boards.md) | All 140 combinations compiled across 20 targets and eight core packages. The Uno simulator reproduced 50 expected serial observations across five binary sketches. |
+| [C++ classification](firmware/test/portable.cpp) | Six suites covered all 65,536 two-byte echo durations, light calibration, digital inputs, paired readings, timeouts and timer rollover. |
 | [ESP32 firmware](docs/engineering.md#firmware-builds) | The C++ packet test passed. All three profiles compiled with blank settings and again with their radio code linked. |
 
 **Still to verify on a physical board.** The sensor’s mounting height, reflections from different vehicles, wireless range and delivery through a BLE peripheral need bench and garage testing. The 100 cm cutoff is a prototype setting. Occupancy alone cannot establish who parked or whether they paid.
@@ -60,7 +88,7 @@ This is a reconstruction of Raedam’s parking prototype. These checks ran local
 
 | Start here | What you’ll find |
 | --- | --- |
-| [Follow one packet](docs/engineering.md) | Decode the bytes from the film, follow a state change and interpret the resulting report. |
+| [Follow one packet](docs/engineering.md) | Decode the bytes from the local replay, follow a state change and interpret the resulting report. |
 | [Build a sensor](docs/bench.md#build-the-esp32-profiles) | Board profiles, pin assignments, sampling interval and private bench settings. |
 | [Run the emulators](docs/bench.md#replay-with-firestore) | Create the sample garage, inspect the data, calculate a report and preview a copy. |
 | [Troubleshoot a reading](docs/engineering.md#troubleshooting) | Distinguish missing echoes, unmapped sensors and dropped samples. |
