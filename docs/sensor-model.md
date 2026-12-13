@@ -1,10 +1,49 @@
 # How often can a parking sensor be wrong?
 
-**Three matching scans take time.** At 250 ms per scan, a perfect sensor confirms a car in 500–750 ms. At 750 ms per scan it almost surely cannot confirm one within 1.5 seconds. The faster setting has a different cost. Repeated echoes from one obstruction can count as multiple votes.
+A sensor can miss a 1.5-second alert deadline and still detect a 45-minute visit. Start with the visit, tariff and payment method. Then use the separate accuracy experiment to see how signal quality affects a short alert deadline.
 
 [Try the sensor lab](https://raedam-front-facing-website.web.app/lab/) · [Read the firmware](../src/RaedamParking.h) · [Inspect the calculator](https://github.com/raedamco/Front-Facing-Website/blob/main/public/lab/model.js) · [Review the tests](https://github.com/raedamco/Front-Facing-Website/blob/main/tests/lab.spec.js)
 
-## What the numbers mean
+## Parking economics
+
+A driver paying $2 per hour for 45 minutes owes $1.50 under proportional billing. Suppose a garage has 100 such visits per day. Scanning once per minute and requiring three matches gives an ideal confirmation delay of two to three minutes. That lag exposes $8.33 of the garage’s $150 in daily charges. If the app collects the full fare from arrival, the delay costs **$0** in missed payments. If 20% of the unseen time goes unpaid, the example yields **$1.67 per day** in missed revenue.
+
+The scenarios illustrate different uses of a paid garage. For local context, [Portland’s SmartPark garages](https://www.portland.gov/transportation/parking/smartpark) list $2.35 for the first hour under the July 2026 rates. A ticket records entry at the gate. The lab uses a hypothetical hourly rate and proportional billing. Minimums, caps, permits, free periods and validation change the amount due. The selected 20% unpaid share is an adjustable assumption, with no measured collection data behind it.
+
+| Stay | Scan interval | Three-match delay if the car stays | Chance the whole visit goes unseen | Mean unseen time |
+| --- | ---: | ---: | ---: | ---: |
+| 45-minute campus visit | 250 ms | 500–750 ms | 0% | 625 ms |
+| 45-minute campus visit | 1 min | 2–3 min | 0% | 2.5 min |
+| 10-minute stop | 4 min | 8–12 min | 50% | 9.5 min |
+| 10-minute stop | 5 min | 10–15 min | 100% | 10 min |
+| 8-hour commute | 5 min | 10–15 min | 0% | 12.5 min |
+
+Three votes at five-minute intervals can catch a commuter but leave a newly open space hidden for 10–15 minutes. A garage directing drivers to open spaces may care more about that delay than the fraction of a long stay it misses. The example assumes every scan is correct and the last state persists until the next confirmation. **The portable firmware expires a reading after five seconds.** Minute-scale intervals require a different freshness policy. The short-deadline accuracy experiment uses the portable timing limits.
+
+### Choosing a cadence for the map
+
+Suppose a driver reaches the next aisle in ten seconds. Set that as the time available to register a departure. For a map target T, visit length S and k matching samples, a candidate interval must satisfy **Δ ≤ min(T, S) / k** under the ideal model. The longest listed interval meeting both targets with three votes is one second. That means 3,600 scans per space per hour, compared with 14,400 at 250 ms. The faster option leaves more time for retries or network delay. Scan count alone cannot predict battery life.
+
+The lab also checks the average space-hours required at the fictional 120-space garage. A load above 120 × 24 space-hours cannot fit in a single day. Passing that check still allows congestion at peak arrival times.
+
+### Visit and vacancy calculation
+
+Let S be the stay, Δ the scan interval, k the required matches and U the wait to the first scan. Each trial begins with a confirmed open space and U uniform on [0, Δ). All times below use the same units. For each visit the first possible confirmation is D = (k − 1)Δ + U. The sensor must confirm before departure.
+
+```text
+h = P(D < S)                 = clamp(S/Δ − (k − 1), 0, 1)
+P(whole visit missed)        = 1 − h
+E(unseen time)               = h × [(k − 1)Δ + hΔ/2] + (1 − h) × S
+E(stale occupied time)       = h × [kΔ − hΔ/2]
+```
+
+For a partial catch, only phases U below hΔ succeed. The same clock continues after departure. Among these successful visits the wait to the next scan ranges from (1 − h)Δ to Δ. Adding k − 1 more intervals gives the delay until a clear reading is confirmed. Missed visits leave no stale occupied signal. The formula also covers the case where every visit registers and the departure phase is uniform.
+
+Multiply mean unseen **hours** by daily chargeable visits and the hourly price to get the revenue exposed. The selected unpaid fraction of that exposure is the potential missed revenue. Stale hours times the same volume and price give a **separate opportunity ceiling** if a paying replacement would take every open space immediately. A garage with spare capacity may lose nothing. The calculation assumes separate visits, an uninterrupted clear interval after departure and no alternate space for a waiting driver. It excludes the effect of charging through a delayed departure. Never add exposure, missed revenue and this ceiling together.
+
+[Visit calculator source](https://github.com/raedamco/Front-Facing-Website/blob/main/public/lab/economics.js) · [Tests against 1,200 arrival phases per scenario](https://github.com/raedamco/Front-Facing-Website/blob/main/tests/economics.spec.js)
+
+## What the accuracy numbers mean
 
 All percentages below are **conditional model estimates for a single space**. The sensor thresholds come from the portable firmware. The noise, interference, timing and dropout assumptions are synthetic. None of these percentages establish fleet performance, hardware lifetime or field accuracy.
 
@@ -157,7 +196,7 @@ git clone https://github.com/raedamco/Front-Facing-Website.git
 cd Front-Facing-Website
 npm ci
 npx playwright install chromium
-npx playwright test tests/lab.spec.js
+npx playwright test tests/lab.spec.js tests/economics.spec.js
 ```
 
 A field estimate needs an independent arrival and departure record, raw readings with timestamps, rejected reads, sensor placement, light and weather conditions, and known outages. Fit noise and bias separately by physical state. Compare streak lengths and the frequency of simultaneous disturbances with model predictions. Hold out entire spaces and days when validating. Report misses per labeled event and false confirmations per independently observed hour, with uncertainty intervals that account for clustering by site and time. No field trials or fitted confidence intervals are claimed here.

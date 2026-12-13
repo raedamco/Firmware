@@ -6,14 +6,16 @@
 
 [**Experiment in the sensor lab**](https://raedam-front-facing-website.web.app/lab/) · [Build with Arduino](docs/arduino.md) · [View the board matrix](docs/boards.md) · [Read the math](docs/sensor-model.md)
 
-[![The sensor lab compares ultrasonic, light and paired readings, then changes the scan interval from 100 to 750 milliseconds.](docs/sensor.gif)](https://raedam-front-facing-website.web.app/media/sensor.mp4)
+[![A 10-minute stop goes from missed to detected as scan intervals shorten. The lab then compares ultrasonic sensing with a paired light sensor.](docs/sensor.gif)](https://raedam-front-facing-website.web.app/media/sensor.mp4)
 
-**[Watch the 24-second walkthrough](docs/sensor.mp4)** · [Ultrasonic settings](docs/lab.png) · [Paired readings](docs/sensor.png)
+**[Watch the 33-second walkthrough](docs/sensor.mp4)** · [Parking conditions](docs/lab.png) · [Paired readings](docs/sensor.png)
 
-This silent recording shows the [running calculator](https://raedam-front-facing-website.web.app/lab/) with simulated inputs. Each setting uses three matching scans and a 1.5-second deadline.
+This silent recording shows two experiments in the [running lab](https://raedam-front-facing-website.web.app/lab/). Both require three matching scans.
 
-- **0–12 seconds** · Compare ultrasound, light and both together at 250 ms. Requiring agreement lowers the modeled chance of a false occupied signal in an empty hour from 1.35% to 0.266%. More arrivals miss the deadline.
-- **12–24 seconds** · Switch back to ultrasound. Try 100, 500 and 750 ms. At 750 ms the gap between the first and third scans uses the entire deadline. Any wait for the first reading makes confirmation late.
+- **0–19 seconds · How much of a visit goes unseen?** Switch from a 45-minute stay to a 10-minute stop. With perfect readings and random arrival times, the chance of missing the entire stop falls from 100% at five-minute intervals to 50% at four minutes and 0% at one minute. The dollar estimates assume 100 visits a day at $2 per hour and 20% of unseen time unpaid.
+- **19–33 seconds · How quickly can a sensor respond?** Compare ultrasound alone with ultrasound and light together. Then change the ultrasonic scan interval from 250 to 500 and 750 ms. At 750 ms, the gap between the first and third scans alone takes the entire 1.5-second deadline.
+
+The slow polling examples explore a hypothetical design. The portable firmware marks readings stale after five seconds. The [model notes](docs/sensor-model.md#parking-economics) explain the timing and revenue estimates.
 
 ## Build a sensor
 
@@ -42,7 +44,7 @@ For a scan interval Δ and **k** matching votes, an ideal sensor confirms betwee
 
 These are **modeled ultrasonic estimates**. The default assumptions include 6 cm distance noise and 80 ms interference persistence. One obstruction can affect several successive scans. The hourly column counts even one false confirmation during an hour, regardless of its duration. [Change the assumptions](https://raedam-front-facing-website.web.app/lab/) or [derive each rate, including the bias and rounding margins](docs/sensor-model.md).
 
-[![Risk of missing a short stop and reporting a false occupancy for different scan intervals](docs/lab.png)](https://raedam-front-facing-website.web.app/lab/)
+[![Risk of missing an arrival and reporting a false occupancy for paired ultrasonic and light readings](docs/sensor.png)](https://raedam-front-facing-website.web.app/lab/#technical)
 
 ## The original ESP32 path
 
