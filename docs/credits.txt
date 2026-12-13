@@ -1,18 +1,43 @@
-Raedam  /  Media credits
+Raedam  /  A shift at Riverplace Garage
+Media credits for the sensor chapter and its GIF preview
 
-The car in the opening shot and beside the iPhone is a Rolls-Royce Phantom VIII photographed in Seoul by Damian B Oh. The photographs illustrate the vehicle. The photographer and manufacturer have no affiliation with this project.
+The sensor film is an excerpt from the two-minute Raedam film. The silent
+GIF uses only visuals from this chapter. The screen captures show the
+Raedam sensor lab comparing ultrasonic and light sensors with simulated
+inputs. The garage footage illustrates the example.
 
-Damian B Oh, Rolls-Royce Phantom VIII Black (24)
+Live-action footage
+-------------------
+
+Footage courtesy of Mixkit under the Mixkit Stock Video Free License.
+https://mixkit.co/license/modal/videoFree/
+https://mixkit.co/terms/
+
+Convertible parking in a garage
+https://mixkit.co/free-stock-video/convertible-sports-car-parking-75/
+
+Red sports car
+https://mixkit.co/free-stock-video/red-sports-car-74/
+
+Vehicle photograph
+------------------
+
+Damian B Oh, Rolls-Royce Phantom VIII Black (24), via Wikimedia Commons
 https://commons.wikimedia.org/wiki/File:Rolls-Royce_Phantom_VIII_Black_(24).jpg
 
-Damian B Oh, Rolls-Royce Phantom VIII Black (20)
-https://commons.wikimedia.org/wiki/File:Rolls-Royce_Phantom_VIII_Black_(20).jpg
-
-The photographs and their adaptations are licensed under Creative Commons Attribution-ShareAlike 4.0 International.
+The sensor chapter uses a cropped and resized version of this photograph
+beside the simulated echo times. The original photograph and its adaptations
+are licensed under Creative Commons Attribution-ShareAlike 4.0 International.
 https://creativecommons.org/licenses/by-sa/4.0/
 
-The photo panels were cropped, scaled, shaded and typeset. The driver segment pairs the rear view with a recording of the iPhone simulator. The independent software, interface designs and wordmark remain separate from the photo license.
+The red convertible in the garage footage is a different vehicle. The
+photograph illustrates vehicle height. The example measurements are
+synthetic. No affiliation or endorsement is implied.
 
-The web clips record the running sensor calculator and both dashboards. The browser recorder mirrors mouse movement with a visible pointer. The iPhone clip records the running SwiftUI app. Sessions and sensor inputs are synthetic. No live garage or payment is shown.
+Narration and music
+-------------------
 
-The website's overhead parking deck is generated artwork. The Portland photograph by Matt Jones comes from the original Raedam site. Geist and Geist Mono use the SIL Open Font License.
+The film uses an original script and an original instrumental score.
+The narrator's voice was synthesized locally with Kokoro-82M. The model
+weights are available under the Apache License 2.0.
+https://huggingface.co/hexgrad/Kokoro-82M

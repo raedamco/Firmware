@@ -6,11 +6,11 @@
 
 [**Experiment in the sensor lab**](https://raedam-front-facing-website.web.app/lab/) · [Build with Arduino](docs/arduino.md) · [View the board matrix](docs/boards.md) · [Read the math](docs/sensor-model.md)
 
-[![A Phantom VIII at night, then a screen recording comparing ultrasound, light and paired sensors](docs/sensor.gif)](https://raedam-front-facing-website.web.app/media/sensor.mp4)
+[![A garage arrival, a Phantom VIII and the lab comparing ultrasound, light and paired sensors](docs/sensor.gif)](https://raedam-front-facing-website.web.app/media/sensor.mp4)
 
-**[Watch the 14-second walkthrough](docs/sensor.mp4)** · [Open the calculator screenshot](docs/lab.png) · [Photo by Damian B Oh, CC BY-SA 4.0](docs/credits.txt)
+**[Watch the 32-second sensor walkthrough](docs/sensor.mp4)** · [Open the calculator screenshot](docs/lab.png) · [Photo by Damian B Oh, CC BY-SA 4.0](docs/credits.txt)
 
-The film uses a photograph of an actual Phantom VIII and a recording of the running calculator. The measurements below use synthetic echoes. The car was not instrumented.
+The narrator follows one car into a garage, then compares the return time of an echo from the floor with one from a roof. A photograph of a Rolls-Royce Phantom VIII illustrates the height difference. The [calculator](https://raedam-front-facing-website.web.app/lab/) uses simulated inputs. The car was not instrumented.
 
 ## Build a sensor
 
